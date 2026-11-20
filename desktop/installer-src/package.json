@@ -1,0 +1,10 @@
+{
+  "name": "fatora-setup",
+  "productName": "FATORA Setup",
+  "version": "1.9.1",
+  "description": "FATORA — للأنشطة التجارية (Electron)",
+  "main": "main.js",
+  "author": "WAEL SAMIR | 01222355769",
+  "license": "UNLICENSED",
+  "private": true
+}

@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <title>مثبّت نظام فاتورة</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Cairo", "Segoe UI", Tahoma, sans-serif; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; user-select: none; }
+    .shell {
+      width: calc(100% - 24px); height: calc(100% - 24px); margin: 12px;
+      border-radius: 14px; overflow: hidden; display: flex; flex-direction: column;
+      background: #f4f8fd; box-shadow: 0 18px 45px rgba(5, 20, 45, 0.45); border: 1px solid #c9d8ee;
+    }
+    .titlebar {
+      height: 42px; background: linear-gradient(180deg, #123a63 0%, #0e2e50 100%);
+      color: #fff; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 14px; -webkit-app-region: drag;
+    }
+    .titlebar-brand { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; }
+    .titlebar-brand img { height: 22px; width: auto; }
+    .titlebar-ctrls { display: flex; gap: 6px; -webkit-app-region: no-drag; }
+    .ctrl-btn {
+      width: 26px; height: 26px; border: 0; border-radius: 6px; cursor: pointer;
+      background: rgba(255,255,255,0.14); color: #fff; font-weight: 900; font-size: 13px;
+    }
+    .ctrl-btn:hover { background: rgba(255,255,255,0.25); }
+    .ctrl-btn.close:hover { background: #c42b1c; }
+
+    /* Stepper */
+    .stepper {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 18px; background: #fff; border-bottom: 1px solid #dce7f5;
+    }
+    .step-item { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; color: #7a90ab; }
+    .step-dot {
+      width: 22px; height: 22px; border-radius: 50%; background: #e2ecf8; color: #5a7593;
+      display: grid; place-items: center; font-size: 11px; font-weight: 900;
+    }
+    .step-item.active { color: #0067c0; }
+    .step-item.active .step-dot { background: #0067c0; color: #fff; }
+    .step-item.done { color: #0f7b0f; }
+    .step-item.done .step-dot { background: #0f7b0f; color: #fff; }
+    .step-line { width: 28px; height: 2px; background: #dce7f5; }
+
+    /* Body */
+    .body { flex: 1; padding: 16px 20px; overflow: hidden; display: flex; flex-direction: column; }
+    .page { display: none; flex: 1; flex-direction: column; justify-content: space-between; }
+    .page.active { display: flex; }
+
+    .hero { display: flex; align-items: center; gap: 16px; background: #fff; padding: 14px; border-radius: 12px; border: 1px solid #d5e2f2; }
+    .hero img { width: 56px; height: 56px; object-fit: contain; }
+    .hero h1 { font-size: 18px; font-weight: 900; color: #0b2350; }
+    .hero p { font-size: 12px; color: #5a7593; margin-top: 2px; font-weight: 600; }
+    .badge { display: inline-block; background: #eaf2fc; color: #0067c0; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; margin-top: 4px; }
+
+    .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+    .feat { background: #fff; border: 1px solid #d5e2f2; border-radius: 10px; padding: 10px; }
+    .feat h3 { font-size: 12px; font-weight: 900; color: #0b2350; margin-bottom: 4px; }
+    .feat p { font-size: 11px; color: #5a7593; line-height: 1.4; }
+
+    .sys-checks { display: flex; gap: 10px; margin-top: 10px; }
+    .chk-pill { flex: 1; background: #eefbee; border: 1px solid #b8e4b8; color: #0f7b0f; border-radius: 8px; padding: 7px 10px; font-size: 11px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+
+    .card { background: #fff; border: 1px solid #d5e2f2; border-radius: 12px; padding: 14px; }
+    .row { display: flex; gap: 10px; align-items: center; }
+    .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .mode-opt {
+      border: 2px solid #d5e2f2; border-radius: 10px; padding: 10px; cursor: pointer; background: #f9fbff;
+    }
+    .mode-opt.sel { border-color: #0067c0; background: #eef5ff; }
+    .mode-opt b { display: block; font-size: 12.5px; color: #0b2350; }
+    .mode-opt span { font-size: 11px; color: #5a7593; }
+
+    .path-input { flex: 1; height: 34px; border: 1px solid #c9d8ee; border-radius: 8px; padding: 0 10px; font-size: 12px; direction: ltr; background: #f8fbff; color: #0b2350; }
+    .btn { height: 34px; padding: 0 14px; border-radius: 8px; border: 1px solid #c9d8ee; background: #fff; color: #0b2350; font-size: 12px; font-weight: 800; cursor: pointer; }
+    .btn-primary { background: #0067c0; color: #fff; border-color: #0067c0; }
+    .btn-green { background: #0f7b0f; color: #fff; border-color: #0f7b0f; }
+    .btn:hover { filter: brightness(1.06); }
+
+    .opts { display: flex; gap: 14px; margin-top: 10px; font-size: 11.5px; font-weight: 700; color: #354b6e; }
+    .opts label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+
+    /* Progress */
+    .prog-wrap { background: #e2ecf8; height: 14px; border-radius: 99px; overflow: hidden; margin: 14px 0 8px; }
+    .prog-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #0067c0, #2fb3a6); transition: width 0.25s ease; }
+    .tip-card { background: #fff; border: 1px solid #d5e2f2; border-radius: 12px; padding: 14px; text-align: center; margin-top: 12px; }
+    .tip-card b { font-size: 13px; color: #0067c0; display: block; margin-bottom: 4px; }
+    .tip-card p { font-size: 12px; color: #5a7593; }
+
+    .footer { display: flex; justify-content: space-between; align-items: center; padding-top: 10px; border-top: 1px solid #dce7f5; }
+    .bottom-bar {
+      height: 26px; background: #0b2545; color: #bfdbfe; font-size: 10.5px; font-weight: 700;
+      display: flex; align-items: center; justify-content: space-between; padding: 0 14px; shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="titlebar">
+      <div class="titlebar-brand">
+        <img src="assets/icon.png" alt="" onerror="this.style.display='none'" />
+        <span>مثبّت نظام فاتورة — <span id="ver-label">v1.9.1</span></span>
+      </div>
+      <div class="titlebar-ctrls">
+        <button class="ctrl-btn" id="btn-min" title="تصغير">─</button>
+        <button class="ctrl-btn close" id="btn-close" title="إغلاق">✕</button>
+      </div>
+    </div>
+
+    <div class="stepper">
+      <div class="step-item active" data-step="1"><span class="step-dot">١</span><span>ترحيب</span></div>
+      <div class="step-line"></div>
+      <div class="step-item" data-step="2"><span class="step-dot">٢</span><span>مسار التثبيت</span></div>
+      <div class="step-line"></div>
+      <div class="step-item" data-step="3"><span class="step-dot">٣</span><span>التثبيت</span></div>
+      <div class="step-line"></div>
+      <div class="step-item" data-step="4"><span class="step-dot">٤</span><span>الإنهاء</span></div>
+    </div>
+
+    <div class="body">
+      <!-- 1: ترحيب -->
+      <div class="page active" id="page-1">
+        <div>
+          <div class="hero">
+            <img src="assets/icon.png" alt="فاتورة" onerror="this.style.display='none'" />
+            <div>
+              <h1>مرحباً بك في نظام فاتورة</h1>
+              <p>نظام إدارة المبيعات والمخزون والحسابات المتكامل</p>
+              <span class="badge" id="ver-badge">الإصدار 1.9.1</span>
+            </div>
+          </div>
+          <div class="features">
+            <div class="feat"><h3>فواتير سريعة</h3><p>دعم الباركود وميزان الباركود والطباعة الحرارية A4 و80mm.</p></div>
+            <div class="feat"><h3>مخزون وخزينة</h3><p>تنبيهات النواقص، ربط المصروفات بالخزينة، وتقارير أرباح دقيقة.</p></div>
+            <div class="feat"><h3>نسخ احتياطي</h3><p>حفظ آمن لبياناتك مع إمكانية الاستعادة في أي وقت.</p></div>
+          </div>
+          <div class="sys-checks" id="sys-checks">
+            <div class="chk-pill">✓ الرامات: <span id="chk-ram">جاري الفحص...</span></div>
+            <div class="chk-pill">✓ القرص: <span id="chk-disk">متاح</span></div>
+            <div class="chk-pill">✓ الصلاحيات: <span id="chk-write">جاهز</span></div>
+          </div>
+        </div>
+        <div class="footer">
+          <span style="font-size:11px;color:#7a90ab">اضغط التالي للمتابعة</span>
+          <button class="btn btn-primary" id="to-step-2">التالي ←</button>
+        </div>
+      </div>
+
+      <!-- 2: مسار التثبيت -->
+      <div class="page" id="page-2">
+        <div class="card">
+          <div class="mode-grid">
+            <div class="mode-opt sel" id="mode-std"><b>تثبيت قياسي (جهاز واحد)</b><span>تشغيل كامل للبرنامج وقاعدة البيانات محلياً</span></div>
+            <div class="mode-opt" id="mode-net"><b>تثبيت شبكة / فرع</b><span>ربط الجهاز بسيرفر محلي داخل المحل</span></div>
+          </div>
+          <div style="font-size:12px;font-weight:800;color:#0b2350;margin-bottom:6px">مسار التثبيت (المساحة المطلوبة: ~250 MB)</div>
+          <div class="row">
+            <input class="path-input" id="install-path" readonly />
+            <button class="btn" id="btn-browse">تغيير المسار...</button>
+          </div>
+          <div class="opts">
+            <label><input type="checkbox" id="opt-desktop" checked /> أيقونة على سطح المكتب</label>
+            <label><input type="checkbox" id="opt-taskbar" checked /> تثبيت في شريط المهام</label>
+            <label><input type="checkbox" id="opt-startup" /> التشغيل مع الويندوز</label>
+          </div>
+        </div>
+        <div class="footer">
+          <button class="btn" id="back-1">→ السابق</button>
+          <button class="btn btn-green" id="start-install">بدء التثبيت الآن</button>
+        </div>
+      </div>
+
+      <!-- 3: التثبيت -->
+      <div class="page" id="page-3">
+        <div class="card" style="margin-top:16px">
+          <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:900;color:#0b2350">
+            <span id="prog-stage">جاري تجهيز الملفات...</span>
+            <span id="prog-pct">0%</span>
+          </div>
+          <div class="prog-wrap"><div class="prog-bar" id="prog-bar"></div></div>
+          <div class="tip-card">
+            <b id="tip-title">هل تعلم؟</b>
+            <p id="tip-text">يمكنك استخدام قارئ الباركود وميزان الباركود مباشرة في شاشة المبيعات.</p>
+          </div>
+        </div>
+        <div class="footer" style="justify-content:center;text-align:center">
+          <span style="font-size:11.5px;font-weight:700;color:#475569">يرجى الانتظار حتى اكتمال التثبيت...</span>
+        </div>
+      </div>
+
+      <!-- 4: الإنهاء -->
+      <div class="page" id="page-4">
+        <div class="card" style="text-align:center;padding:24px">
+          <div style="font-size:34px;color:#0f7b0f;margin-bottom:6px">✓</div>
+          <h2 style="font-size:18px;font-weight:900;color:#0b2350">تم تثبيت نظام فاتورة بنجاح!</h2>
+          <p style="font-size:12px;color:#5a7593;margin-top:6px">البرنامج جاهز للعمل الآن. يمكنك تشغيله مباشرة أو فتح مجلد التثبيت.</p>
+          <div style="display:flex;justify-content:center;gap:10px;margin-top:18px">
+            <button class="btn btn-green" id="btn-launch" style="height:40px;padding:0 22px;font-size:13.5px">تشغيل البرنامج الآن</button>
+            <button class="btn" id="btn-folder" style="height:40px">فتح مجلد التثبيت</button>
+          </div>
+        </div>
+        <div class="footer">
+          <span></span>
+          <button class="btn" id="btn-finish-close">إغلاق المثبّت</button>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-bar">
+      <span>نظام فاتورة — إدارة المبيعات والمخزون</span>
+      <span>© 2026 FATORA</span>
+    </div>
+  </div>
+  <script src="installer.js"></script>
+</body>
+</html>
