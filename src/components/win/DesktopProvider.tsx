@@ -192,21 +192,7 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
       b.toggleMaximize();
       return;
     }
-    setMaximized((prev) => {
-      const next = !prev;
-      try {
-        if (next) {
-          if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-            document.documentElement.requestFullscreen().catch(() => undefined);
-          }
-        } else if (document.fullscreenElement && document.exitFullscreen) {
-          document.exitFullscreen().catch(() => undefined);
-        }
-      } catch {
-        /* ignore */
-      }
-      return next;
-    });
+    setMaximized((m) => !m);
   }, []);
 
   const setMinimized = useCallback((v: boolean) => {
@@ -246,7 +232,7 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       native,
-      maximized: native ? true : maximized,
+      maximized,
       showRestore: native ? nativeMax : maximized,
       toggleMaximized,
       minimized: native ? minimized : false,
@@ -259,7 +245,7 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
       activeUser,
       setActiveUser,
     }),
-    [native, maximized, nativeMax, toggleMaximized, minimized, setMinimized, quitApp, msg, confirm, toast, activeUser, setActiveUser],
+    [native, maximized, nativeMax, toggleMaximized, minimized, setMinimized, quitApp, msg, confirm, toast, activeUser],
   );
 
   return (

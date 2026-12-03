@@ -326,88 +326,22 @@ function showSplashFallback() {
   splash.loadURL("data:text/html;charset=utf-8," + encodeURIComponent(html)).catch(() => undefined);
 }
 
-function getCenteredWindowBounds() {
-  const display = screen.getPrimaryDisplay();
-  const area = display.workArea;
-  const winW = Math.min(1260, Math.max(980, Math.round(area.width * 0.88)));
-  const winH = Math.min(760, Math.max(620, Math.round(area.height * 0.86)));
-  const x = Math.round(area.x + (area.width - winW) / 2);
-  const y = Math.round(area.y + (area.height - winH) / 2);
-  return { x, y, width: winW, height: winH };
-}
-
-function getFullDisplayBounds() {
-  const display = screen.getPrimaryDisplay();
-  return { ...display.bounds };
-}
-
-/** التبديل البرمجي الآمن بين ملء الشاشة الكامل والوضع المتمركز في المنتصف — مع قفل تحريك الماوس تماماً */
-let isWindowFullMode = true;
-let programmaticMove = false;
-
-function applyWindowMode(full) {
-  if (!mainWindow || mainWindow.isDestroyed()) return;
-  isWindowFullMode = Boolean(full);
-  programmaticMove = true;
-  try {
-    if (isWindowFullMode) {
-      mainWindow.setFullScreenable(true);
-      mainWindow.setFullScreen(true);
-      // تأكيد أبعاد الشاشة الكاملة حتى لو رفضت بعض كروت الشاشة setFullScreen مع resizable:false
-      if (!mainWindow.isFullScreen()) {
-        mainWindow.setBounds(getFullDisplayBounds());
-      }
-      mainWindow.setResizable(false);
-      mainWindow.setMovable(false);
-      mainWindow.webContents.send("win:maximized", true);
-    } else {
-      if (mainWindow.isFullScreen()) mainWindow.setFullScreen(false);
-      if (mainWindow.isMaximized()) mainWindow.unmaximize();
-      const target = getCenteredWindowBounds();
-      mainWindow.setBounds(target);
-      mainWindow.setResizable(false);
-      mainWindow.setMovable(false);
-      // تأكيد التمركز بعد انتهاء أنيميشن الخروج من Fullscreen في ويندوز
-      setTimeout(() => {
-        if (!mainWindow || mainWindow.isDestroyed() || isWindowFullMode) return;
-        programmaticMove = true;
-        try {
-          mainWindow.setBounds(getCenteredWindowBounds());
-          mainWindow.setMovable(false);
-        } finally {
-          setTimeout(() => {
-            programmaticMove = false;
-          }, 80);
-        }
-      }, 120);
-      mainWindow.webContents.send("win:maximized", false);
-    }
-  } finally {
-    setTimeout(() => {
-      programmaticMove = false;
-    }, 150);
-  }
-}
-
 function createMainWindow() {
   Menu.setApplicationMenu(null);
-  const centered = getCenteredWindowBounds();
-  isWindowFullMode = true;
+  const area = screen.getPrimaryDisplay().workAreaSize;
   mainWindow = new BrowserWindow({
-    x: centered.x,
-    y: centered.y,
-    width: centered.width,
-    height: centered.height,
+    width: area.width,
+    height: area.height,
+    x: 0,
+    y: 0,
+    center: true,
     minWidth: 960,
     minHeight: 600,
-    // زر التكبير يعمل للتبديل بين ملء الشاشة والوضع المصغّر المتمركز — مع إغلاق التحريك نهائياً
     maximizable: true,
     fullscreenable: true,
-    resizable: false,
-    movable: false,
+    resizable: true,
     show: false,
     frame: false,
-    fullscreen: true,
     skipTaskbar: false,
     autoHideMenuBar: true,
     backgroundColor: "#0b3a8c",
@@ -432,50 +366,50 @@ function createMainWindow() {
 
   mainWindow.once("ready-to-show", () => {
     if (!mainWindow) return;
+    // ملء الشاشة الكامل — يغطي شريط مهام ويندوز ولا يوجد استعادة للأسفل
+    mainWindow.setFullScreen(true);
+    mainWindow.setResizable(false);
+    mainWindow.setMaximizable(false);
+    // منع تحريك النافذة نهائيًا: البرنامج ثابت في مكانه على الشاشة
+    mainWindow.setMovable(false);
+    mainWindow.maximize();
+    // حجم الخط الافتراضي 100% كما طُلب (كان 110%)
     mainWindow.webContents.setZoomFactor(1.0);
-    applyWindowMode(true);
     mainWindow.show();
     if (splash && !splash.isDestroyed()) splash.destroy();
   });
 
+  // ثبات نسبة التكبير 110% بعد كل تنقل (Next.js client-side navigation)
   mainWindow.webContents.on("did-finish-load", () => {
     try {
       mainWindow.webContents.setZoomFactor(1.0);
       mainWindow.setMovable(false);
-      mainWindow.webContents.send("win:maximized", isWindowFullMode);
     } catch {
       /* ignore */
     }
   });
-  mainWindow.on("enter-full-screen", () => {
-    if (!mainWindow || mainWindow.isDestroyed()) return;
-    isWindowFullMode = true;
-    mainWindow.setMovable(false);
-    mainWindow.webContents.send("win:maximized", true);
-  });
-  mainWindow.on("leave-full-screen", () => {
-    if (!mainWindow || mainWindow.isDestroyed()) return;
-    isWindowFullMode = false;
-    programmaticMove = true;
-    try {
-      mainWindow.setBounds(getCenteredWindowBounds());
-      mainWindow.setResizable(false);
-      mainWindow.setMovable(false);
-      mainWindow.webContents.send("win:maximized", false);
-    } catch {
-      /* ignore */
-    } finally {
-      setTimeout(() => {
-        programmaticMove = false;
-      }, 100);
-    }
+  mainWindow.on("maximize", () => mainWindow.webContents.send("win:maximized", true));
+  mainWindow.on("unmaximize", () => mainWindow.webContents.send("win:maximized", false));
+
+  /**
+   * منع «تصغير لأسفل» نهائياً:
+   * لو خرج البرنامج من ملء الشاشة بأي طريقة (F11 / سحب النافذة) يرجّعه فوراً.
+   */
+  // أي محاولة تحريك للنافذة تُلغى فورًا (ثابتة على الشاشة)
+  mainWindow.on("will-move", (e) => {
+    e.preventDefault();
   });
 
-  // منع تحريك النافذة بالماوس أو الكيبورد مع السماح فقط بالتكبير/التمركز البرمجي
-  mainWindow.on("will-move", (e) => {
-    if (!programmaticMove) {
-      e.preventDefault();
-    }
+  mainWindow.on("leave-full-screen", () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    setTimeout(() => {
+      try {
+        mainWindow.setFullScreen(true);
+        mainWindow.setResizable(false);
+      } catch {
+        /* ignore */
+      }
+    }, 120);
   });
 
   // تأكيد الخروج عند الضغط على Alt+F4 أو إغلاق من شريط المهام
@@ -826,30 +760,31 @@ ipcMain.handle("settings:clear-database", () => {
   return { ok: true, restartNeeded: true };
 });
 
+// البرنامج ملء الشاشة دائماً — التصغير يرجّع النافذة فوراً (بدون شريط مهام)
 ipcMain.on("win:minimize", () => {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   try {
-    mainWindow.minimize();
+    mainWindow.setFullScreen(true);
+    mainWindow.focus();
   } catch {
     /* ignore */
   }
 });
 ipcMain.on("win:toggle-maximize", () => {
-  if (!mainWindow || mainWindow.isDestroyed()) return;
-  try {
-    const currentlyFull = isWindowFullMode || mainWindow.isFullScreen() || mainWindow.isMaximized();
-    applyWindowMode(!currentlyFull);
-  } catch {
-    /* ignore */
+  // البرنامج دائم ملء الشاشة — لا يوجد تصغير/استعادة
+  if (!mainWindow) return;
+  if (mainWindow.isFullScreen()) {
+    mainWindow.webContents.send("win:maximized", true);
+    return;
   }
+  if (mainWindow.isMaximized()) mainWindow.unmaximize();
+  else mainWindow.maximize();
 });
 ipcMain.on("app:quit", () => {
   quitting = true;
   app.quit();
 });
-ipcMain.handle("win:is-maximized", () =>
-  mainWindow ? Boolean(isWindowFullMode || mainWindow.isFullScreen() || mainWindow.isMaximized()) : true,
-);
+ipcMain.handle("win:is-maximized", () => (mainWindow ? mainWindow.isMaximized() : false));
 
 async function start() {
   createSplash();
