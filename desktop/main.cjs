@@ -375,6 +375,7 @@ function createMainWindow() {
     mainWindow.maximize();
     // حجم الخط الافتراضي 100% كما طُلب (كان 110%)
     mainWindow.webContents.setZoomFactor(1.0);
+    mainWindow.maximize();
     mainWindow.show();
     if (splash && !splash.isDestroyed()) splash.destroy();
   });
