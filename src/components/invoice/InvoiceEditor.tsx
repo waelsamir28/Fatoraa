@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { parseScaleBarcode } from "@/lib/scaleBarcode";
 import { ExcessPaymentModal } from "./ExcessPaymentModal";
-import { SalesCustomizeModal, loadSalesUi, type SalesUiCustom } from "./SalesCustomizeModal";
 import {
   useCallback,
   useEffect,
@@ -197,7 +196,7 @@ function stateFromInvoice(inv: Invoice, party: Party | undefined): EditorState {
     })),
     notes: inv.notes,
     extraDiscount: inv.extraDiscount ? String(inv.extraDiscount) : "",
-    paid: inv.paymentType === "credit" && inv.paid ? String(inv.paid) : "",
+    paid: (inv.paymentType === "credit" && inv.paid) || inv.paid > inv.total ? String(inv.paid) : "",
     taxRate: inv.taxRate,
   };
 }
@@ -333,8 +332,6 @@ export function InvoiceEditor({
   const [saving, setSaving] = useState(false);
   const [excessAction, setExcessAction] = useState<"deduct" | "refund">("deduct");
   const [excessPromptOpen, setExcessPromptOpen] = useState(false);
-  const [salesUi, setSalesUi] = useState<SalesUiCustom>(() => loadSalesUi());
-  const [salesCustomOpen, setSalesCustomOpen] = useState(false);
   const [showDrafts, setShowDrafts] = useState(false);
   const [shareInvoice, setShareInvoice] = useState<Invoice | null>(null);
   const [clock, setClock] = useState("");
@@ -347,8 +344,13 @@ export function InvoiceEditor({
    * بناء نفس البيانات اللي تتخزن — مشترك بين الحفظ اليدوي والحفظ التلقائي.
    * (يُستخدم داخل save و autoSave)
    */
-  const buildPayload = () => {
+  const buildPayload = (actionOverride?: "deduct" | "refund") => {
     const keepTime = state.originalDate && isoToDateInput(state.originalDate) === state.date ? state.originalDate : null;
+    const chosenAction = actionOverride ?? excessAction;
+    const rawPaid = Math.max(0, toNum(state.paid));
+    // عند اختيار «تسليم المتبقي نقداً» يُسجَّل المدفوع على قدر صافي الفاتورة؛ وعند «تنزيل من الحساب» يُرسَل المبلغ المدفوع كاملاً ليُخصم الفارق من رصيد العميل
+    const effectivePaid =
+      chosenAction === "refund" && rawPaid > totals.total ? totals.total : rawPaid;
     return {
       type,
       partyId: state.party.id,
@@ -359,7 +361,8 @@ export function InvoiceEditor({
       priceLevel: state.priceLevel,
       extraDiscount: Math.max(0, toNum(state.extraDiscount)),
       taxRate: 0,
-      paid: Math.max(0, toNum(state.paid)),
+      paid: effectivePaid,
+      excessAction: chosenAction,
       notes: state.notes,
       userName: activeUser || settings?.userName || "FATORA",
       template: settings?.invoiceTemplate || "template-modern-a5",
@@ -770,7 +773,7 @@ export function InvoiceEditor({
     }
     setSaving(true);
     try {
-      const payload = buildPayload();
+      const payload = buildPayload(forcedExcess);
       const autoDraftId = draftIdRef.current;
       const inv = state.invoiceId
         ? await api<Invoice>(`/api/invoices/${state.invoiceId}`, { method: "PUT", json: payload })
@@ -806,11 +809,14 @@ export function InvoiceEditor({
       loadInvoice(inv, plist);
 
       if (state.party.id) {
-        const remainingOnCustomer = Math.max(0, inv.total - inv.paid);
+        const netDiffOnAccount = round2(inv.total - inv.paid);
         const updatedCust = plist.find((x) => x.id === state.party.id);
-        const newBal = updatedCust?.balance ?? state.party.balance + remainingOnCustomer;
+        const newBal = updatedCust?.balance ?? round2(state.party.balance + netDiffOnAccount);
+        const excessDeducted = round2(inv.paid - inv.total);
         toast(
-          `تم حفظ الفاتورة #${inv.number} بنجاح!\nالرصيد الحالي للعميل: ${fmt(newBal)} ج.م`,
+          excessDeducted > 0
+            ? `تم حفظ الفاتورة #${inv.number} وتنزيل ${fmt(excessDeducted)} ج.م من الحساب!\nالرصيد الحالي: ${fmt(newBal)} ج.م`
+            : `تم حفظ الفاتورة #${inv.number} بنجاح!\nالرصيد الحالي للعميل: ${fmt(newBal)} ج.م`,
           "success",
         );
       } else {
@@ -1048,7 +1054,12 @@ export function InvoiceEditor({
   const paidNum = Math.max(0, toNum(state.paid));
   // المدفوع: لو المستخدم كتب مبلغ يستخدمه، غير كده في النقدي = المطلوب كامل
   const paidValue = state.paid.trim() ? paidNum : (state.paymentType === "credit" ? 0 : round2(totals.total));
-  const change = state.paymentType === "credit" ? round2(totals.total - paidNum) : (paidNum > 0 ? round2(paidNum - totals.total) : 0);
+  // change موجب = آجل على العميل، سالب = فائض مدفوع (باقي للعميل أو يُنزّل من الحساب)
+  const change = state.paid.trim()
+    ? round2(totals.total - paidNum)
+    : state.paymentType === "credit"
+      ? round2(totals.total)
+      : 0;
 
   return (
     <Window
@@ -1105,10 +1116,7 @@ export function InvoiceEditor({
         </>
       }
     >
-      <div
-        className="relative flex h-full w-full flex-col gap-1.5 p-2 bg-[#eef4fb]"
-        style={{ fontSize: `${salesUi.fontScale}%` }}
-      >
+      <div className="relative flex h-full w-full flex-col gap-1.5 p-2 bg-[#eef4fb]">
         {/* ===== إطار شريط الأدوات العلوي ===== */}
         <div className={`shrink-0 rounded-lg border border-[#dce7f4] bg-white p-1.5 shadow-sm ${L.toolbar ? "" : "hidden"}`}>
           <div className="flex h-[40px] items-center gap-2">
@@ -1203,14 +1211,6 @@ export function InvoiceEditor({
             <span className="h-[26px] flex-1 rounded-full bg-gradient-to-l from-[#cfe4ff] via-[#eaf4ff] to-[#cfe4ff]" />
 
             {/* مجموعة اليسار: طباعة الفاتورة + PDF */}
-            <button
-              type="button"
-              onClick={() => setSalesCustomOpen(true)}
-              className="btn h-[32px] px-2.5 text-[12px] font-black border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-              title="التحكم الكامل في شاشة المبيعات (الألوان والخطوط والأحجام)"
-            >
-              <span>تخصيص</span>
-            </button>
             <div className="flex items-center gap-1.5 rounded-md border border-[#c3d6ec] bg-white/70 p-1">
               <button
                 type="button"
@@ -2024,7 +2024,7 @@ export function InvoiceEditor({
           {/* فاتورة جديدة */}
           <button
             type="button"
-            className="pos-action-btn flex h-[46px] items-center justify-center gap-2 rounded-xl bg-[#0067c0] text-white text-[15px] font-black shadow-sm hover:bg-[#005a9e] cursor-pointer"
+            className="pos-action-btn pos-action-btn--print flex h-[46px] items-center justify-center gap-2 rounded-xl bg-[#0067c0] text-white text-[15px] font-black shadow-sm hover:bg-[#005a9e] cursor-pointer"
             onClick={() => void newInvoice()}
           >
             <FilePlus2 className="h-5 w-5" strokeWidth={2.5} />
@@ -2034,7 +2034,7 @@ export function InvoiceEditor({
           {/* حفظ الفاتورة */}
           <button
             type="button"
-            className="pos-action-btn flex h-[46px] items-center justify-center gap-2 rounded-xl bg-[#0f7b0f] text-white text-[15px] font-black shadow-sm hover:bg-[#0c660c] disabled:opacity-50 cursor-pointer"
+            className="pos-action-btn pos-action-btn--save flex h-[46px] items-center justify-center gap-2 rounded-xl bg-[#0f7b0f] text-white text-[15px] font-black shadow-sm hover:bg-[#0c660c] disabled:opacity-50 cursor-pointer"
             onClick={() => void save()}
             disabled={saving}
           >
@@ -2045,7 +2045,7 @@ export function InvoiceEditor({
           {/* عرض المبيعات */}
           <button
             type="button"
-            className="pos-action-btn flex h-[46px] items-center justify-center gap-2 rounded-xl bg-[#0f6cbd] text-white text-[15px] font-black shadow-sm hover:bg-[#0d599b] cursor-pointer"
+            className="pos-action-btn pos-action-btn--print flex h-[46px] items-center justify-center gap-2 rounded-xl bg-[#0f6cbd] text-white text-[15px] font-black shadow-sm hover:bg-[#0d599b] cursor-pointer"
             onClick={() => void goTo(cfg.listHref)}
           >
             <BarChart3 className="h-5 w-5" strokeWidth={2.5} />
@@ -2055,7 +2055,7 @@ export function InvoiceEditor({
           {/* إلغاء الفاتورة */}
           <button
             type="button"
-            className="pos-action-btn flex h-[46px] items-center justify-center gap-2 rounded-xl bg-[#c42b1c] text-white text-[15px] font-black shadow-sm hover:bg-[#a52417] cursor-pointer"
+            className="pos-action-btn pos-action-btn--danger flex h-[46px] items-center justify-center gap-2 rounded-xl bg-[#c42b1c] text-white text-[15px] font-black shadow-sm hover:bg-[#a52417] cursor-pointer"
             onClick={() => void cancelInvoice()}
           >
             <X className="h-5 w-5" strokeWidth={3} />
@@ -2065,7 +2065,7 @@ export function InvoiceEditor({
           {/* تعليق الفاتورة */}
           <button
             type="button"
-            className="pos-action-btn flex h-[46px] items-center justify-center gap-2 rounded-xl bg-[#b45309] text-white text-[15px] font-black shadow-sm hover:bg-[#92400e] disabled:opacity-50 cursor-pointer"
+            className="pos-action-btn pos-action-btn--warn flex h-[46px] items-center justify-center gap-2 rounded-xl bg-[#b45309] text-white text-[15px] font-black shadow-sm hover:bg-[#92400e] disabled:opacity-50 cursor-pointer"
             onClick={() => void holdDraft()}
             disabled={saving}
             title="حفظ الفاتورة معلقة بدون خصم من المخزون واستكمالها لاحقاً"
@@ -2077,7 +2077,7 @@ export function InvoiceEditor({
           {/* الفواتير المعلقة */}
           <button
             type="button"
-            className="pos-action-btn flex h-[46px] items-center justify-center gap-2 rounded-xl bg-[#5c2e91] text-white text-[15px] font-black shadow-sm hover:bg-[#4a2475] cursor-pointer"
+            className="pos-action-btn pos-action-btn--print flex h-[46px] items-center justify-center gap-2 rounded-xl bg-[#5c2e91] text-white text-[15px] font-black shadow-sm hover:bg-[#4a2475] cursor-pointer"
             onClick={() => void openDrafts()}
             title="عرض الفواتير المعلقة واستكمالها"
           >
@@ -2238,13 +2238,6 @@ export function InvoiceEditor({
             void save("deduct");
           }}
           onCancel={() => setExcessPromptOpen(false)}
-        />
-      )}
-      {salesCustomOpen && (
-        <SalesCustomizeModal
-          value={salesUi}
-          onChange={setSalesUi}
-          onClose={() => setSalesCustomOpen(false)}
         />
       )}
     </Window>
