@@ -330,19 +330,18 @@ function createMainWindow() {
   Menu.setApplicationMenu(null);
   const area = screen.getPrimaryDisplay().workAreaSize;
   mainWindow = new BrowserWindow({
-    // تفتح دائمًا ممتلئة الشاشة (Maximized) كما طُلب
-    width: Math.min(1400, area.width),
-    height: Math.min(900, area.height),
+    width: area.width,
+    height: area.height,
+    x: 0,
+    y: 0,
     center: true,
     minWidth: 960,
     minHeight: 600,
-    // لا يوجد زر تصغير/تكبير للنافذة: البرنامج يفتح على كامل الشاشة دائماً
-    maximizable: false,
-    fullscreenable: false,
-    resizable: false,
+    maximizable: true,
+    fullscreenable: true,
+    resizable: true,
     show: false,
     frame: false,
-    fullscreen: true,
     skipTaskbar: false,
     autoHideMenuBar: true,
     backgroundColor: "#0b3a8c",
@@ -376,6 +375,7 @@ function createMainWindow() {
     mainWindow.maximize();
     // حجم الخط الافتراضي 100% كما طُلب (كان 110%)
     mainWindow.webContents.setZoomFactor(1.0);
+    mainWindow.maximize();
     mainWindow.show();
     if (splash && !splash.isDestroyed()) splash.destroy();
   });
