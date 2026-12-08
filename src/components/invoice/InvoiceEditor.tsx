@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { parseScaleBarcode } from "@/lib/scaleBarcode";
 import { ExcessPaymentModal } from "./ExcessPaymentModal";
+import { SalesCustomizeModal, loadSalesUi, type SalesUiCustom } from "./SalesCustomizeModal";
 import {
   useCallback,
   useEffect,
@@ -332,6 +333,8 @@ export function InvoiceEditor({
   const [saving, setSaving] = useState(false);
   const [excessAction, setExcessAction] = useState<"deduct" | "refund">("deduct");
   const [excessPromptOpen, setExcessPromptOpen] = useState(false);
+  const [salesUi, setSalesUi] = useState<SalesUiCustom>(() => loadSalesUi());
+  const [salesCustomOpen, setSalesCustomOpen] = useState(false);
   const [showDrafts, setShowDrafts] = useState(false);
   const [shareInvoice, setShareInvoice] = useState<Invoice | null>(null);
   const [clock, setClock] = useState("");
@@ -1102,7 +1105,10 @@ export function InvoiceEditor({
         </>
       }
     >
-      <div className="relative flex h-full w-full flex-col gap-1.5 p-2 bg-[#eef4fb]">
+      <div
+        className="relative flex h-full w-full flex-col gap-1.5 p-2 bg-[#eef4fb]"
+        style={{ fontSize: `${salesUi.fontScale}%` }}
+      >
         {/* ===== إطار شريط الأدوات العلوي ===== */}
         <div className={`shrink-0 rounded-lg border border-[#dce7f4] bg-white p-1.5 shadow-sm ${L.toolbar ? "" : "hidden"}`}>
           <div className="flex h-[40px] items-center gap-2">
@@ -1197,6 +1203,14 @@ export function InvoiceEditor({
             <span className="h-[26px] flex-1 rounded-full bg-gradient-to-l from-[#cfe4ff] via-[#eaf4ff] to-[#cfe4ff]" />
 
             {/* مجموعة اليسار: طباعة الفاتورة + PDF */}
+            <button
+              type="button"
+              onClick={() => setSalesCustomOpen(true)}
+              className="btn h-[32px] px-2.5 text-[12px] font-black border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+              title="التحكم الكامل في شاشة المبيعات (الألوان والخطوط والأحجام)"
+            >
+              <span>تخصيص</span>
+            </button>
             <div className="flex items-center gap-1.5 rounded-md border border-[#c3d6ec] bg-white/70 p-1">
               <button
                 type="button"
@@ -2224,6 +2238,13 @@ export function InvoiceEditor({
             void save("deduct");
           }}
           onCancel={() => setExcessPromptOpen(false)}
+        />
+      )}
+      {salesCustomOpen && (
+        <SalesCustomizeModal
+          value={salesUi}
+          onChange={setSalesUi}
+          onClose={() => setSalesCustomOpen(false)}
         />
       )}
     </Window>
