@@ -122,7 +122,7 @@ export function Window({
       className={
         maximized
           ? "fixed inset-0 z-40"
-          : "fixed inset-0 z-40 flex items-center justify-center bg-[#081a2b]/50 p-4 backdrop-blur-md"
+          : "fixed inset-0 z-40 flex items-center justify-center bg-[#081a2b]/50 p-4"
       }
       style={minimized ? { display: "none" } : undefined}
     >

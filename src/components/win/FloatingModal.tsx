@@ -46,7 +46,7 @@ export function FloatingModal({
     <div
       dir="rtl"
       onClick={onClose}
-      className={`fixed inset-0 ${zIndexClass} flex items-center justify-center p-4 backdrop-blur-xs`}
+      className={`fixed inset-0 ${zIndexClass} flex items-center justify-center p-4`}
       style={{
         background:
           "radial-gradient(circle at 50% 35%, rgba(15, 41, 66, 0.58) 0%, rgba(5, 16, 32, 0.78) 100%)",
