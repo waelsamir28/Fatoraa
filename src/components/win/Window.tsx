@@ -172,31 +172,7 @@ export function Window({
           <button type="button" className="win-ctrl" onClick={() => setCalc(true)} title="الآلة الحاسبة">
             <CalcIcon className="h-3.5 w-3.5" strokeWidth={2.6} />
           </button>
-          <button
-            type="button"
-            className="win-ctrl"
-            onClick={toggleMaximized}
-            title={(native ? showRestore : isFs || showRestore) ? "استعادة الحجم المتمركز في المنتصف" : "تكبير ملء الشاشة (F11)"}
-          >
-            {(native ? showRestore : isFs || showRestore) ? (
-              <Minimize2 className="h-3.5 w-3.5" strokeWidth={2.8} />
-            ) : (
-              <Maximize2 className="h-3.5 w-3.5" strokeWidth={2.8} />
-            )}
-          </button>
-          <span className="mx-1 my-2 w-px bg-white/30" />
-          <button
-            type="button"
-            className="win-ctrl"
-            onClick={toggleMaximized}
-            title={showRestore ? "تصغير / استعادة في المنتصف" : "تكبير ملء الشاشة"}
-          >
-            {showRestore ? (
-              <Copy className="h-[13px] w-[13px]" strokeWidth={2.6} />
-            ) : (
-              <Square className="h-[13px] w-[13px]" strokeWidth={2.8} />
-            )}
-          </button>
+          {/* زر التصغير محذوف */}
           <button type="button" className="win-ctrl close" onClick={handleClose} title="إغلاق">
             <X className="h-4 w-4" strokeWidth={3} />
           </button>
