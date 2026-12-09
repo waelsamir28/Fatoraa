@@ -118,14 +118,14 @@ export function LoginGate() {
 
   return <UsersGateModal logoSrc={logo} />;
 
+  const effectiveBg = loginBg || "/images/login-bg.png";
+
   return (
     <div
-      className={`grid min-h-screen place-items-center p-3 ${loginBg ? "bg-cover bg-center" : "bg-gradient-to-b from-[#0f2942] to-[#081a2b]"}`}
-      style={
-        loginBg
-          ? { backgroundImage: `linear-gradient(rgba(6,20,36,.55), rgba(6,20,36,.72)), url(${loginBg})` }
-          : undefined
-      }
+      className="grid min-h-screen place-items-center bg-cover bg-center p-3"
+      style={{
+        backgroundImage: `linear-gradient(rgba(15,41,66,.22), rgba(15,41,66,.35)), url(${effectiveBg})`,
+      }}
       dir="rtl"
     >
       <div className="w-full max-w-[430px] overflow-hidden rounded-2xl bg-white shadow-2xl">

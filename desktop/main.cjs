@@ -438,6 +438,7 @@ function createMainWindow() {
     const wa = screen.getPrimaryDisplay().workAreaSize;
     mainWindow.setBounds({ x: 0, y: 0, width: wa.width, height: wa.height });
     mainWindow.maximize();
+    mainWindow.setFullScreen(true);
     if (splash && !splash.isDestroyed()) splash.destroy();
   });
 

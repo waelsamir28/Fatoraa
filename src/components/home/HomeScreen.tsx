@@ -589,7 +589,11 @@ export function HomeScreen() {
       <div
         className="w11-home"
         dir="rtl"
-        style={customBg ? { backgroundImage: `url("${customBg}")`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}
+        style={{
+          backgroundImage: `url("${customBg || "/images/home-bg.png"}")`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+        }}
       >
         {/* لمسات الإضاءة الخلفية على طريقة Windows 11 Bloom */}
         {!customBg && (

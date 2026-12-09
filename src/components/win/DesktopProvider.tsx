@@ -273,20 +273,26 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
       <UpdateBanner />
       {dialog && <MessageBox dialog={dialog} onClose={closeDialog} />}
 
-      <div className="pointer-events-none fixed bottom-[62px] right-4 z-[130] flex flex-col gap-2">
-        {toasts.map((t) => (
-          <div key={t.id} className="toast pointer-events-auto">
-            {t.kind === "success" && <CheckCircle2 className="h-6 w-6 shrink-0 text-green-600" />}
-            {t.kind === "error" && <XCircle className="h-6 w-6 shrink-0 text-red-600" />}
-            {t.kind === "info" && <Info className="h-6 w-6 shrink-0 text-blue-600" />}
-            <div>
-              <div className="text-[12px] font-extrabold text-slate-500">{APP_NAME}</div>
-              <div className="text-[11px] font-bold text-slate-400">الدعم الفني: {SUPPORT_PERSON} — {SUPPORT_PHONE}</div>
-              <div className="text-[14.5px] leading-snug">{t.text}</div>
-            </div>
+      {toasts.length > 0 && (
+        <div className="pointer-events-none fixed inset-0 z-[130] flex items-center justify-center p-4">
+          <div className="flex flex-col items-center gap-2.5">
+            {toasts.map((t) => (
+              <div
+                key={t.id}
+                className="pointer-events-auto flex min-w-[300px] max-w-[440px] items-center gap-3 rounded-2xl border-2 border-[#c9d8ee] bg-white px-5 py-4 shadow-2xl"
+              >
+                {t.kind === "success" && <CheckCircle2 className="h-7 w-7 shrink-0 text-emerald-600" />}
+                {t.kind === "error" && <XCircle className="h-7 w-7 shrink-0 text-red-600" />}
+                {t.kind === "info" && <Info className="h-7 w-7 shrink-0 text-[#0067c0]" />}
+                <div className="text-right">
+                  <div className="text-[12px] font-black text-[#0f2942]">{APP_NAME}</div>
+                  <div className="mt-0.5 text-[14.5px] font-extrabold leading-snug text-slate-800">{t.text}</div>
+                </div>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </div>
+      )}
     </Ctx.Provider>
   );
 }

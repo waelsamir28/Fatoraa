@@ -192,12 +192,28 @@ export function SubscriptionView() {
               href={`tel:${SUPPORT_PHONE}`}
               className="flex h-10 items-center gap-1.5 rounded-xl border-2 border-[#c9d8ee] bg-white px-4 text-[13.5px] font-black text-[#0f2942]"
             >
-              <ShieldCheck className="h-4 w-4 text-emerald-600" />
-              <span>{SUPPORT_PERSON}</span>
-              <span className="num" dir="ltr">
-                {SUPPORT_PHONE}
-              </span>
+              تواصل مع الدعم
             </a>
+            <button
+              type="button"
+              onClick={async () => {
+                if (!window.confirm("هل تريد إلغاء تفعيل البرنامج على هذا الجهاز؟")) return;
+                try {
+                  await api("/api/license/deactivate", { method: "POST" }).catch(() => undefined);
+                } finally {
+                  try {
+                    localStorage.removeItem("fatora.license.v1");
+                    localStorage.removeItem("fatora.activation.v1");
+                  } catch {
+                    /* ignore */
+                  }
+                  window.location.href = "/activate";
+                }
+              }}
+              className="flex h-10 items-center gap-1.5 rounded-xl border-2 border-red-200 bg-red-50 px-4 text-[13.5px] font-black text-red-700 hover:bg-red-100"
+            >
+              إلغاء التفعيل
+            </button>
           </div>
 
           {msg && (
