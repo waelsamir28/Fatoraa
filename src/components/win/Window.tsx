@@ -122,7 +122,7 @@ export function Window({
       className={
         maximized
           ? "fixed inset-0 z-40"
-          : "fixed inset-0 z-40 flex items-center justify-center bg-[#081a2b]/50 p-4 backdrop-blur-md"
+          : "fixed inset-0 z-40 flex items-center justify-center bg-[#081a2b]/50 p-4"
       }
       style={minimized ? { display: "none" } : undefined}
     >
@@ -219,7 +219,7 @@ export function Dialog({
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-[100] grid place-items-center bg-[#081a2b]/55 p-4 backdrop-blur-md">
+    <div className="fixed inset-0 z-[100] grid place-items-center bg-[#081a2b]/55 p-4">
       <div
         className="animate-modal-enter win-dialog flex max-h-[90vh] w-full flex-col overflow-hidden rounded-[16px] shadow-[0_30px_75px_-12px_rgba(4,18,42,0.58)]"
         style={{ maxWidth: width ?? 640 }}
