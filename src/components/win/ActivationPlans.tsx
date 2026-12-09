@@ -67,7 +67,7 @@ export function ActivationPlans({
 
   return (
     <div
-      className={`${standalone ? "min-h-full w-full" : "fixed inset-0 z-[9999] overflow-auto"} bg-[#0b2547]/70 p-3 backdrop-blur-sm`}
+      className={`${standalone ? "min-h-full w-full" : "fixed inset-0 z-[9999] overflow-auto"} bg-[#0b2547]/70 p-3`}
       dir="rtl"
     >
       <div className="mx-auto w-full max-w-[1000px] overflow-hidden rounded-2xl bg-white shadow-2xl">

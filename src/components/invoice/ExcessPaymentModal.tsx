@@ -51,7 +51,7 @@ export function ExcessPaymentModal({
   return (
     <div
       dir="rtl"
-      className="fixed inset-0 z-[150] flex items-center justify-center bg-[#081a2b]/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-[150] flex items-center justify-center bg-[#081a2b]/60 p-4"
       onClick={onCancel}
     >
       <div

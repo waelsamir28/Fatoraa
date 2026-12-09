@@ -138,7 +138,7 @@ export function LicenseGuard({ children }: { children: React.ReactNode }) {
 
       {/* ===== نافذة التهانئة بعد التفعيل — بنفس هوية البرنامج ===== */}
       {activated && (
-        <div className="fixed inset-0 z-[120] grid place-items-center bg-black/60 p-4 backdrop-blur-sm" dir="rtl">
+        <div className="fixed inset-0 z-[120] grid place-items-center bg-black/60 p-4" dir="rtl">
           <div className="w-full max-w-[420px] overflow-hidden rounded-2xl bg-white shadow-2xl">
             <div className="bg-[#0067c0] px-5 pb-5 pt-6 text-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -182,7 +182,7 @@ export function LicenseGuard({ children }: { children: React.ReactNode }) {
 
       {/* شريط عائم صغير للنسخة التجريبية — يختفي نهائيًا بعد التفعيل — في أعلى الشاشة لتفادي تغطية أزرار الفاتورة */}
       {info && !info.isActivated && !info.isExpired && (
-        <div className="fixed top-12 left-4 z-40 flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50/95 px-3 py-1 text-[12px] font-bold text-amber-950 shadow-md backdrop-blur-xs transition-all hover:shadow-lg">
+        <div className="fixed top-12 left-4 z-40 flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50/95 px-3 py-1 text-[12px] font-bold text-amber-950 shadow-md transition-all hover:shadow-lg">
           <KeyRound className="h-4 w-4 text-amber-600 shrink-0" />
           <span>نسخة تجريبية (متبقي {info.daysLeft} يوم)</span>
           <button
@@ -208,7 +208,7 @@ export function LicenseGuard({ children }: { children: React.ReactNode }) {
 
       {/* نافذة التفعيل المنبثقة */}
       {info && modalOpen && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/80 p-4">
           <div className="w-full max-w-md overflow-hidden rounded-2xl border-2 border-blue-600 bg-white shadow-2xl">
             <div className="bg-gradient-to-l from-blue-800 to-blue-600 p-4 text-white">
               <div className="flex items-center gap-2 text-lg font-black">

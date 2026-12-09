@@ -137,94 +137,119 @@ export function LockScreen() {
   return (
     <div
       className={`lock-overlay ${show ? "is-in" : ""} ${lockBg ? "has-bg" : ""}`}
-      style={lockBg ? { backgroundImage: `linear-gradient(rgba(4,14,26,.62), rgba(4,14,26,.8)), url(${lockBg})` } : undefined}
+      style={{
+        backgroundImage: `linear-gradient(rgba(15,41,66,.28), rgba(15,41,66,.45)), url(${lockBg || "/images/login-bg.png"})`,
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+      }}
       dir="rtl"
     >
-      {/* خلفية زخرفية */}
-      <span className="lock-blob lock-blob--1" />
-      <span className="lock-blob lock-blob--2" />
-      <span className="lock-blob lock-blob--3" />
-
-      <div className="lock-card">
-        {/* اللوجو */}
-        <div className="lock-logo">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={DEFAULT_LOGO} alt={APP_NAME} />
-        </div>
-
-        {/* أيقونة القفل */}
-        <div className="lock-badge">
-          <Lock className="h-[22px] w-[22px]" strokeWidth={2.4} />
-        </div>
-
-        <h1 className="lock-title">الشاشة مقفولة</h1>
-        <p className="lock-sub">
-          البرنامج مقفول مؤقتاً لحماية بياناتك
-          <br />
-          أدخل كلمة المرور للمتابعة
-        </p>
-
-        {/* المستخدم الحالي */}
-        {user?.name && (
-          <div className="lock-user">
-            <span className="lock-user__avatar">{user.name.trim().charAt(0)}</span>
-            <span className="lock-user__name">{user.name}</span>
-            <span className="lock-user__role">({user.roleLabel || user.role})</span>
+      <div className="w-full max-w-[440px] overflow-hidden rounded-2xl border-2 border-[#c9d8ee] bg-white shadow-2xl">
+        {/* رأس احترافي باللوجو */}
+        <div className="bg-gradient-to-l from-[#164066] to-[#0f2942] px-6 py-5 text-center text-white">
+          <div className="mx-auto mb-2 inline-flex items-center justify-center rounded-2xl bg-white/10 p-2.5">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={DEFAULT_LOGO} alt={APP_NAME} className="h-16 w-auto object-contain" />
           </div>
-        )}
-
-        {/* كلمة المرور */}
-        <div className="lock-field">
-          <KeyRound className="lock-field__ico h-[18px] w-[18px]" strokeWidth={2.2} />
-          <input
-            ref={inputRef}
-            type="password"
-            autoComplete="current-password"
-            className="lock-input"
-            placeholder="كلمة المرور"
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              setError("");
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") void unlock();
-            }}
-          />
+          <div className="text-[18px] font-black tracking-tight">{APP_NAME}</div>
+          <div className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-0.5 text-[11.5px] font-bold text-blue-100">
+            <Lock className="h-3.5 w-3.5 text-amber-300" />
+            الشاشة مقفولة مؤقتاً لحماية بياناتك
+          </div>
         </div>
 
-        {error && <div className="lock-error">{error}</div>}
+        <div className="space-y-4 p-6">
+          {/* المستخدم الحالي */}
+          {user?.name && (
+            <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+              <div className="flex items-center gap-2.5">
+                <span className="grid h-9 w-9 place-items-center rounded-full bg-[#0f2942] text-[14px] font-black text-white">
+                  {user.name.trim().charAt(0)}
+                </span>
+                <div>
+                  <div className="text-[13.5px] font-black text-slate-800">{user.name}</div>
+                  <div className="text-[11px] font-bold text-slate-500">{user.roleLabel || user.role}</div>
+                </div>
+              </div>
+              <ShieldCheck className="h-5 w-5 text-emerald-600" />
+            </div>
+          )}
 
-        {/* الأزرار */}
-        <div className="lock-actions">
-          <button type="button" className="lock-btn lock-btn--primary" onClick={() => void unlock()} disabled={busy}>
-            {busy ? <ShieldCheck className="h-[18px] w-[18px] animate-pulse" /> : <Unlock className="h-[18px] w-[18px]" />}
-            {busy ? "جاري التحقق…" : "فتح البرنامج"}
-          </button>
+          {/* كلمة المرور */}
+          <div>
+            <label className="mb-1.5 block text-[12px] font-black text-slate-700">أدخل كلمة المرور للمتابعة</label>
+            <div className="relative">
+              <KeyRound className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" strokeWidth={2.2} />
+              <input
+                ref={inputRef}
+                type="password"
+                autoComplete="current-password"
+                className="h-11 w-full rounded-xl border-2 border-slate-200 bg-white pr-10 pl-3 text-[14px] font-bold text-slate-800 focus:border-[#0067c0] focus:outline-none"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setError("");
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") void unlock();
+                }}
+              />
+            </div>
+          </div>
+
+          {error && (
+            <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[12.5px] font-bold text-red-700">
+              {error}
+            </div>
+          )}
+
+          {/* الأزرار */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[#0067c0] px-4 text-[13.5px] font-black text-white hover:bg-[#0057a5] disabled:opacity-60"
+              onClick={() => void unlock()}
+              disabled={busy}
+            >
+              {busy ? <ShieldCheck className="h-4 w-4 animate-pulse" /> : <Unlock className="h-4 w-4" />}
+              {busy ? "جاري التحقق…" : "فتح البرنامج"}
+            </button>
+            <button
+              type="button"
+              className="flex h-11 items-center justify-center gap-1.5 rounded-xl border-2 border-red-200 bg-red-50 px-4 text-[13px] font-black text-red-700 hover:bg-red-100"
+              title="الخروج من الحساب"
+              onClick={() => {
+                void logout().then(() => router.push("/"));
+              }}
+            >
+              <LogOut className="h-4 w-4" />
+              خروج
+            </button>
+          </div>
+
+          {/* القفل التلقائي */}
           <button
             type="button"
-            className="lock-btn lock-btn--danger"
-            title="الخروج من الحساب"
-            onClick={() => {
-              void logout().then(() => router.push("/"));
-            }}
+            className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[12px] font-bold text-slate-700 hover:bg-slate-100"
+            onClick={toggleAutoLock}
           >
-            <LogOut className="h-[18px] w-[18px]" />
-            خروج
+            <span className="flex items-center gap-2">
+              <span className={`grid h-4 w-4 place-items-center rounded border ${autoLock ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-300 bg-white"}`}>
+                {autoLock && <CheckCircle2 className="h-3 w-3" />}
+              </span>
+              قفل تلقائي بعد 5 دقائق خمول
+            </span>
+            <span className={`rounded-full px-2 py-0.5 text-[10.5px] font-black ${autoLock ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-600"}`}>
+              {autoLock ? "مفعّل" : "متوقف"}
+            </span>
           </button>
-        </div>
 
-        {/* القفل التلقائي */}
-        <button type="button" className="lock-auto" onClick={toggleAutoLock}>
-          <span className={`lock-auto__box ${autoLock ? "is-on" : ""}`}>{autoLock && <CheckCircle2 className="h-3.5 w-3.5" />}</span>
-          <span className="lock-auto__text">قفل تلقائي بعد 5 دقائق خمول</span>
-          <span className={`lock-auto__state ${autoLock ? "" : "is-off"}`}>{autoLock ? "مفعّل" : "متوقف"}</span>
-        </button>
-
-        <div className="lock-foot">
-          الدعم الفني: <b>{SUPPORT_PERSON}</b> — <b className="num">{SUPPORT_PHONE}</b>
-          <span className="lock-foot__dot">•</span>
-          اضغط <kbd>Ctrl</kbd> + <kbd>L</kbd> لقفل الشاشة في أي وقت
+          <div className="border-t border-slate-100 pt-2 text-center text-[11px] font-bold text-slate-500">
+            الدعم الفني: <b className="text-slate-700">{SUPPORT_PERSON}</b> — <b className="num text-slate-700">{SUPPORT_PHONE}</b>
+            <span className="mx-1.5">•</span>
+            <kbd className="rounded border border-slate-300 bg-slate-100 px-1.5 py-0.5 text-[10px]">Ctrl+L</kbd>
+          </div>
         </div>
       </div>
     </div>
