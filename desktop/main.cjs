@@ -435,7 +435,8 @@ function createMainWindow() {
     mainWindow.webContents.setZoomFactor(1.0);
     applyWindowMode(true);
     mainWindow.show();
-    mainWindow.setBounds({ x: 0, y: 0, width: area.width, height: area.height });
+    const wa = screen.getPrimaryDisplay().workAreaSize;
+    mainWindow.setBounds({ x: 0, y: 0, width: wa.width, height: wa.height });
     mainWindow.maximize();
     if (splash && !splash.isDestroyed()) splash.destroy();
   });
