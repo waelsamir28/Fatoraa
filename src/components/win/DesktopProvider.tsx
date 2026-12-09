@@ -146,7 +146,7 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [native, setNative] = useState(false);
   const [nativeMax, setNativeMax] = useState(true);
-  const [maximized, setMaximized] = useState(false);
+  const [maximized, setMaximized] = useState(true);
   const [minimized, setMinimizedState] = useState(false);
   const [, setWindowTitle] = useState(APP_NAME);
   const [dialog, setDialog] = useState<DialogState | null>(null);
@@ -192,7 +192,21 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
       b.toggleMaximize();
       return;
     }
-    setMaximized((m) => !m);
+    setMaximized((prev) => {
+      const next = !prev;
+      try {
+        if (next) {
+          if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+            document.documentElement.requestFullscreen().catch(() => undefined);
+          }
+        } else if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => undefined);
+        }
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
   }, []);
 
   const setMinimized = useCallback((v: boolean) => {
@@ -232,7 +246,7 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       native,
-      maximized,
+      maximized: native ? true : maximized,
       showRestore: native ? nativeMax : maximized,
       toggleMaximized,
       minimized: native ? minimized : false,
@@ -245,7 +259,7 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
       activeUser,
       setActiveUser,
     }),
-    [native, maximized, nativeMax, toggleMaximized, minimized, setMinimized, quitApp, msg, confirm, toast, activeUser],
+    [native, maximized, nativeMax, toggleMaximized, minimized, setMinimized, quitApp, msg, confirm, toast, activeUser, setActiveUser],
   );
 
   return (

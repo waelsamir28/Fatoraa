@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, Calculator as CalcIcon, Copy, Maximize2, Minimize2, Minus, Square, X } from "lucide-react";
+import { ArrowRight, Calculator as CalcIcon, Copy, LayoutGrid, Maximize2, Minimize2, Minus, Square, X } from "lucide-react";
 import { CartLogo } from "@/components/icons/AppIcons";
 import { DEFAULT_LOGO } from "@/lib/constants";
 import { APP_NAME } from "@/lib/constants";
@@ -122,7 +122,7 @@ export function Window({
       className={
         maximized
           ? "fixed inset-0 z-40"
-          : "fixed inset-0 z-40 flex items-center justify-center bg-[#081a2b]/50 p-4 backdrop-blur-md"
+          : "fixed inset-0 z-40 flex items-center justify-center bg-[#081a2b]/50 p-4"
       }
       style={minimized ? { display: "none" } : undefined}
     >
@@ -133,13 +133,23 @@ export function Window({
             : "h-[660px] max-h-[90vh] w-[1200px] max-w-[96vw] rounded-[16px] border-2 border-[#7fa6d1] overflow-hidden shadow-[0_30px_75px_-12px_rgba(4,18,42,0.58)]"
         }`}
       >
-      <div className="win-titlebar app-drag" dir="ltr" onDoubleClick={native ? undefined : toggleMaximized}>
+      <div className="win-titlebar" dir="ltr" onDoubleClick={toggleMaximized}>
         <div className="flex min-w-0 items-center gap-2 px-2.5">
+          {/* زر أيقونة صغير لفتح القائمة الجانبية العائمة فوق الصفحة الحالية */}
+          <button
+            type="button"
+            className="app-no-drag win-menu-btn flex h-6 w-6 items-center justify-center rounded-md transition"
+            title="فتح قائمة البرنامج السريعة (Ctrl+B)"
+            onClick={() => window.dispatchEvent(new Event("fatora:toggle-nav"))}
+          >
+            <LayoutGrid className="h-3.5 w-3.5" strokeWidth={2.6} />
+          </button>
+
           {/* زر رجوع صغير ومضغوط للعودة السريعة للرئيسية */}
           {showBackBtn && (
             <button
               type="button"
-              className="app-no-drag win-back mr-1 flex h-6 w-6 items-center justify-center rounded-md transition"
+              className="app-no-drag win-back mr-0.5 flex h-6 w-6 items-center justify-center rounded-md transition"
               title="رجوع إلى الشاشة الرئيسية"
               onClick={() => router.push("/")}
             >
@@ -162,28 +172,7 @@ export function Window({
           <button type="button" className="win-ctrl" onClick={() => setCalc(true)} title="الآلة الحاسبة">
             <CalcIcon className="h-3.5 w-3.5" strokeWidth={2.6} />
           </button>
-          <button
-            type="button"
-            className="win-ctrl"
-            onClick={() => {
-              if (!isFs && !maximized) toggleMaximized();
-              toggleFs();
-            }}
-            title={isFs ? "إنهاء ملء الشاشة (Esc)" : "تكبير ملء الشاشة (F11)"}
-          >
-            {isFs ? <Minimize2 className="h-3.5 w-3.5" strokeWidth={2.8} /> : <Maximize2 className="h-3.5 w-3.5" strokeWidth={2.8} />}
-          </button>
-          <span className="mx-1 my-2 w-px bg-white/30" />
-          {/* نسخة سطح المكتب: النافذة ملء الشاشة دائماً — لا تصغير ولا استعادة */}
-          {!native && (
-            <button type="button" className="win-ctrl" onClick={toggleMaximized} title={showRestore ? "استعادة" : "تكبير"}>
-              {showRestore ? (
-                <Copy className="h-[13px] w-[13px]" strokeWidth={2.6} />
-              ) : (
-                <Square className="h-[13px] w-[13px]" strokeWidth={2.8} />
-              )}
-            </button>
-          )}
+          {/* زر التصغير محذوف */}
           <button type="button" className="win-ctrl close" onClick={handleClose} title="إغلاق">
             <X className="h-4 w-4" strokeWidth={3} />
           </button>
@@ -230,7 +219,7 @@ export function Dialog({
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-[100] grid place-items-center bg-[#081a2b]/55 p-4 backdrop-blur-md">
+    <div className="fixed inset-0 z-[100] grid place-items-center bg-[#081a2b]/55 p-4">
       <div
         className="animate-modal-enter win-dialog flex max-h-[90vh] w-full flex-col overflow-hidden rounded-[16px] shadow-[0_30px_75px_-12px_rgba(4,18,42,0.58)]"
         style={{ maxWidth: width ?? 640 }}
